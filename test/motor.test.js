@@ -31,6 +31,11 @@ assert.equal(puntuar(c('Ks Kh 9d 9c 5s 5d Ac')), puntuar(c('Ks Kh 9d 9c 2s 3d Ac
 assert.equal(mejoresCinco(c('As Ks Qs Js Ts 2d 3c')).length, 5);
 const aa = equidad(c('As Ah'), [], 1, 4000);
 assert.ok(aa > 0.82 && aa < 0.88, `AA contra una mano al azar: ${aa}`);
+// Contra manos abiertas
+const ak = equidad(c('As Ah'), [], [c('Kd Kc')], 4000);
+assert.ok(ak > 0.79 && ak < 0.85, `AA contra KK: ${ak}`);
+assert.equal(equidad(c('As Ah'), c('Ad 7c 7s 2h 3d'), [c('Kd Kc')], 50), 1);
+assert.equal(equidad(c('2s 3h'), c('Ad Kd Qd Jd Td'), [c('4s 4c')], 50), 0.5);
 
 // Botes laterales
 {
@@ -43,7 +48,8 @@ assert.ok(aa > 0.82 && aa < 0.88, `AA contra una mano al azar: ${aa}`);
 function rngDe(s) { return () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32; }; }
 const N = +process.env.N || 150;
 let manos = 0, vistas = 0, conFlop = 0, max = 0;
-for (let s = 0; s < N; s++) {
+const desde = +process.env.DESDE || 0;
+for (let s = desde; s < desde + N; s++) {
   let recompras = 0;
   const rng = rngDe(s);
   const g = new Partida({

@@ -327,3 +327,5 @@ dialog form { display: inline-block; }
 .palabra b { font: 400 calc(var(--bw) * .82)/.95 var(--letrero); }
 .palabra svg { width: calc(var(--bw) * .26); height: calc(var(--bw) * .26); fill: currentColor; }
 .corta .lema, .muy-corta .pista { display: none; }
+
+#prob { font-size: calc(16px * var(--u)); font-weight: 700; line-height: 1.2; min-height: 1.2em; margin-top: calc(-5px * var(--u)); font-variant-numeric: tabular-nums; }

@@ -111,12 +111,15 @@ export function barajar(b, rng = Math.random) {
   return b;
 }
 
-// Probabilidad de ganar contra `rivales` manos al azar.
+// Probabilidad de ganar contra `rivales`: un número (manos al azar) o una lista de manos ya abiertas.
+// Un empate cuenta como la parte del bote que toca.
 export function equidad(mano, mesa, rivales, n = 160, rng = Math.random) {
-  const vistas = new Set([...mano, ...mesa].map((c) => c.r * 4 + c.s));
+  const abiertas = Array.isArray(rivales) ? rivales : null;
+  if (abiertas) rivales = abiertas.length;
+  const vistas = new Set([...mano, ...mesa, ...(abiertas || []).flat()].map((c) => c.r * 4 + c.s));
   const resto = baraja().filter((c) => !vistas.has(c.r * 4 + c.s));
   const faltan = 5 - mesa.length;
-  const pide = faltan + rivales * 2;
+  const pide = faltan + (abiertas ? 0 : rivales * 2);
   let gana = 0;
   for (let t = 0; t < n; t++) {
     for (let i = 0; i < pide; i++) {
@@ -128,7 +131,7 @@ export function equidad(mano, mesa, rivales, n = 160, rng = Math.random) {
     let empates = 1, pierdo = false;
     for (let o = 0; o < rivales && !pierdo; o++) {
       const k = faltan + o * 2;
-      const el = puntuar([resto[k], resto[k + 1], ...comun]);
+      const el = puntuar(abiertas ? [...abiertas[o], ...comun] : [resto[k], resto[k + 1], ...comun]);
       if (el > yo) pierdo = true; else if (el === yo) empates++;
     }
     if (!pierdo) gana += 1 / empates;

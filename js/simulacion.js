@@ -1,5 +1,5 @@
 // Juega un torneo completo al azar y guarda una foto de la mesa en cada momento importante.
-import { Partida } from './motor.js';
+import { Partida } from './motor.js?v=2';
 
 export async function simular(n, recompras) {
   const fotos = [];

@@ -1,6 +1,6 @@
 import { torneo, jugadores } from './torneo.js';
-import { Partida, puntuar, nombrar, MANOS_POR_NIVEL } from './motor.js';
-import { simular, historia } from './simulacion.js';
+import { Partida, puntuar, nombrar, equidad, MANOS_POR_NIVEL } from './motor.js?v=2';
+import { simular, historia } from './simulacion.js?v=2';
 import { presentar } from './intro.js';
 import { fuegos, apagar } from './fuegos.js';
 import { despertar, alternar, suena } from './sonido.js';
@@ -277,6 +277,20 @@ function miMano() {
   const p = P?.js[yo];
   $('mi-mano').textContent = p && p.cartas.length && !p.retirado ? nombrar(puntuar([...p.cartas, ...P.mesa])) : '';
 }
+// Tu probabilidad de ganar la mano, con lo que se ve en la mesa.
+let abiertas = false, claveProb = '';
+function probabilidad() {
+  const p = P?.js[yo], e = $('prob');
+  if (!p || !p.cartas.length || p.retirado) { claveProb = ''; e.textContent = ''; return; }
+  const rivales = P.enMano().filter((q) => q !== p);
+  if (!rivales.length) { claveProb = ''; e.textContent = ''; return; }
+  // Sólo se recalcula si algo cambió: así el número no brinca solo.
+  const clave = [P.mano, P.mesa.length, rivales.map((q) => q.i), abiertas].join('|');
+  if (clave === claveProb) return;
+  claveProb = clave;
+  const x = equidad(p.cartas, P.mesa, abiertas ? rivales.map((q) => q.cartas) : rivales.length, 5000) * 100;
+  e.textContent = `${x > 0 && x < 1 ? 'Menos de 1' : x > 99 && x < 100 ? 'Más de 99' : Math.round(x)}% de ganar`;
+}
 function mensaje(html, ...botones) { mando.replaceChildren(...(html ? [el('p', '', html)] : []), ...botones); }
 function boton(texto, cls, fn) {
   const b = el('button', 'boton ' + cls, texto);
@@ -299,7 +313,7 @@ async function invitar(primera) {
   terminar(); P = null; yo = -1; ritmo = 1;
   document.body.classList.remove('juego');
   limpiarMesa(); capa.replaceChildren();
-  for (const id of ['bote', 'mi-mano', 'marcador']) $(id).hidden = true;
+  for (const id of ['bote', 'mi-mano', 'marcador', 'prob']) $(id).hidden = true;
   mando.hidden = true; mando.classList.remove('sim'); for (const e of document.querySelectorAll('.solo-invita')) e.hidden = false;
   lugares.forEach((l) => { l.b.classList.remove('yo'); l.b.disabled = false; });
   placas(); ponerInvitacion();
@@ -331,6 +345,7 @@ async function sentarse(i) {
   limpiarMesa(); capa.replaceChildren();
   for (const id of ['bote', 'mi-mano', 'marcador']) { $(id).hidden = false; $(id).textContent = ''; }
   mando.hidden = false; mando.classList.remove('sim');
+  $('prob').hidden = false; $('prob').textContent = '';
   lugares.forEach((l, k) => { l.b.classList.toggle('yo', k === i); l.b.disabled = true; });
   mensaje(`${jugadores[i].nombre}, todos empiezan con ${num(P.js[0].fichas)} fichas y una recompra.`);
   placas();
@@ -393,6 +408,7 @@ const espera = () => {
 const ganchos = {
   async inicioMano() {
     limpiarMesa();
+    abiertas = false; probabilidad();
     ritmo = P.js[yo].fuera ? 5 : 1;
     placas(); bote(); miMano(); if (!P.js[yo].fuera) mensaje('');
     lugares[P.boton].b.append(el('span', 'boton-d', 'D'));
@@ -416,7 +432,7 @@ const ganchos = {
     }
     await pausa(280);
     if (!P.js[yo].fuera) [...lugares[yo].mano.children].forEach((c) => c.classList.remove('tapada'));
-    miMano();
+    miMano(); probabilidad();
     await pausa(350);
   },
   async turno(p) {
@@ -444,7 +460,7 @@ const ganchos = {
       if (ac.resto) decir(p.i, al(FRASES.resto), 'fuerte');
       else decir(p.i, ac.tipo === 'pagar' ? 'Pago' : `${ac.abre ? 'Apuesto' : 'Subo a'} ${num(ac.a)}`, ac.tipo === 'subir' ? 'bueno' : '');
     }
-    placas();
+    placas(); probabilidad();
     if (p.humano) espera();
     await pausa(ac.resto ? 700 : 260);
   },
@@ -468,7 +484,7 @@ const ganchos = {
     }
     await pausa(220);
     [...comunes.children].forEach((e) => e.classList.remove('tapada'));
-    miMano();
+    miMano(); probabilidad();
     await pausa(650);
   },
   async abrir(ps) {
@@ -477,6 +493,8 @@ const ganchos = {
       lugares[p.i].b.classList.add('abierta');
       [...lugares[p.i].mano.children].forEach((c) => c.classList.remove('tapada'));
     }
+    abiertas = true;
+    if (P.mesa.length < 5) probabilidad();
     suena('carta');
     await pausa(900);
   },
@@ -496,7 +514,7 @@ const ganchos = {
     }
     const quien = ganadores.map((p) => jugadores[p.i].corto).join(' y ');
     const txt = `${quien} ${ganadores.length > 1 ? 'parten' : 'gana'} ${num(total)}${lateral ? ' del bote lateral' : ''}${mano ? `. ${mano}` : ''}`;
-    $('mi-mano').textContent = mano || '';
+    $('mi-mano').textContent = mano || ''; $('prob').textContent = '';
     $('voz').textContent = txt;
     if (ganadores.some((p) => p.humano)) suena('gana');
     $('bote').textContent = '';
@@ -553,6 +571,7 @@ async function verSimulacion() {
   empezar();
   const mia = turnoDe;
   yo = -1; ritmo = 1;
+  $('prob').hidden = true;
   const { fotos, manos } = await simular(N, torneo.recompras);
   if (!mia.viva) return;
   document.body.classList.add('juego');
