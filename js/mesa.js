@@ -1,9 +1,9 @@
-import { torneo, jugadores } from './torneo.js';
-import { Partida, puntuar, nombrar, equidad, MANOS_POR_NIVEL } from './motor.js?v=2';
-import { simular, historia } from './simulacion.js?v=2';
-import { presentar } from './intro.js';
-import { fuegos, apagar } from './fuegos.js';
-import { despertar, alternar, suena } from './sonido.js';
+import { torneo, jugadores } from './torneo.js?v=3';
+import { Partida, puntuar, nombrar, equidad, MANOS_POR_NIVEL } from './motor.js?v=3';
+import { simular, historia } from './simulacion.js?v=3';
+import { presentar } from './intro.js?v=3';
+import { fuegos, apagar } from './fuegos.js?v=3';
+import { despertar, alternar, suena } from './sonido.js?v=3';
 
 const $ = (id) => document.getElementById(id);
 const N = jugadores.length;

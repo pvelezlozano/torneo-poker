@@ -1,5 +1,5 @@
 // Presentación de los jugadores: cada ficha sale al centro y vuela a su lugar.
-import { suena, despertar } from './sonido.js';
+import { suena, despertar } from './sonido.js?v=3';
 
 export async function presentar({ jugadores, lugares, sala, u }) {
   const cuerpo = document.body;
@@ -18,8 +18,7 @@ export async function presentar({ jugadores, lugares, sala, u }) {
   salto.catch(() => {});
   const relojes = [];
   const pausa = (ms) => Promise.race([salto, new Promise((ok) => relojes.push(setTimeout(ok, ms)))]);
-  caja.querySelector('button').onclick = (e) => { e.stopPropagation(); despertar(); saltar(); };
-  caja.onclick = despertar; // el navegador sólo deja sonar después de un toque
+  caja.querySelector('button').onclick = () => { despertar(); saltar(); };
 
   const letrero = (html, cls = '') => {
     const d = document.createElement('div');
@@ -32,7 +31,16 @@ export async function presentar({ jugadores, lugares, sala, u }) {
 
   try {
     await Promise.race([document.fonts.ready, pausa(1500)]);
-    await pausa(350);
+    // Sin un toque el navegador no deja sonar: si hace falta, se pide antes de empezar.
+    if (!(await despertar())) {
+      const d = letrero('<button class="boton oro" type="button">Empezar</button><p>Con sonido se disfruta más</p>', 'entrada');
+      const b = d.querySelector('button');
+      b.focus({ focusVisible: false });
+      await Promise.race([salto, new Promise((ok) => { b.onclick = () => despertar().then(ok); })]);
+      tarima.replaceChildren();
+    }
+    await pausa(250);
+    suena('bienvenida');
     // P-O-K-E-R: cinco cartas que se reparten y se voltean una por una.
     const b = letrero(`<small>Bienvenido al</small><p>Torneo anual<br>invernal de</p><div class="palabra" role="img" aria-label="poker">${[...'POKER'].map((x, i) => `<div class="carta tapada"><div class="dos-caras"><div class="cara${i % 2 ? ' r' : ''}"><b>${x}</b><svg aria-hidden="true"><use href="#p${[0, 1, 3, 2, 0][i]}"/></svg></div><div class="reverso"></div></div></div>`).join('')}</div>`, 'bienvenida');
     const cartas = [...b.querySelectorAll('.carta')];
@@ -42,10 +50,9 @@ export async function presentar({ jugadores, lugares, sala, u }) {
     await pausa(450);
     for (const _ of cartas) { suena('carta'); await pausa(110); }
     await pausa(520);
-    suena('redoble');
-    for (const c of cartas) { c.classList.remove('tapada'); await pausa(190); }
-    await pausa(450);
-    suena('golpe');
+    for (const [i, c] of cartas.entries()) { c.classList.remove('tapada'); suena('letra', i); await pausa(200); }
+    await pausa(350);
+    suena('mano');
     cartas.forEach((c, i) => c.animate([{ translate: '0 0' }, { translate: '0 -16%' }, { translate: '0 0' }], { duration: 420, delay: i * 60, easing: 'ease-in-out' }));
     await pausa(1300);
     b.animate([{ transform: 'none', opacity: 1 }, { transform: 'scale(1.6)', opacity: 0, filter: 'blur(8px)' }], { duration: 300, easing: 'ease-in', fill: 'forwards' });
@@ -53,7 +60,7 @@ export async function presentar({ jugadores, lugares, sala, u }) {
     for (const [i, j] of jugadores.entries()) {
       const l = lugares[i], r = sala.getBoundingClientRect();
       caja.style.setProperty('--color', j.color);
-      suena('golpe');
+      suena(j.anfitrion ? 'anfitrion' : 'jugador', i);
       const d = letrero(`<div class="hueco"></div><p>${j.nombre}</p><small>${j.apellido}</small>${j.anfitrion ? '<em>El anfitrión</em>' : ''}`, 'jugador');
       const hueco = d.querySelector('.hueco');
       const lado = hueco.offsetWidth;
@@ -67,6 +74,7 @@ export async function presentar({ jugadores, lugares, sala, u }) {
       ficha.animate([{ transform: 'scale(0) rotate(-260deg)' }, { transform: 'scale(1.12) rotate(12deg)', offset: 0.7 }, { transform: 'none' }], { duration: 420, easing: 'ease-out' });
       await pausa(i === 0 ? 1050 : 880);
       const dx = r.left + l.x - x, dy = r.top + l.y - y;
+      suena('vuelo');
       const vuelo = ficha.animate([
         { transform: 'none' },
         { transform: `translate(${dx * 0.5}px, ${dy * 0.5 - 50}px) scale(${(0.5 + (58 * u()) / lado / 2).toFixed(3)}) rotate(180deg)`, offset: 0.5 },
@@ -83,7 +91,9 @@ export async function presentar({ jugadores, lugares, sala, u }) {
     caja.style.setProperty('--color', '#f5b83d');
     suena('redoble');
     letrero(`<p>Entran ${['', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez'][jugadores.length] || jugadores.length}.<br>Queda uno.</p>`, 'titular');
-    await pausa(1700);
+    await pausa(1250);
+    suena('aplausos');
+    await pausa(450);
   } catch (e) {
     if (e !== 'saltar') throw e;
   } finally {

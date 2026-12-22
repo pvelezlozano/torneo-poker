@@ -329,3 +329,6 @@ dialog form { display: inline-block; }
 .corta .lema, .muy-corta .pista { display: none; }
 
 #prob { font-size: calc(16px * var(--u)); font-weight: 700; line-height: 1.2; min-height: 1.2em; margin-top: calc(-5px * var(--u)); font-variant-numeric: tabular-nums; }
+
+.entrada .boton { min-height: 72px; padding: 0 44px; border-radius: 16px; font: 400 34px/1 var(--letrero); box-shadow: 0 6px 0 #a8741a, 0 16px 40px rgb(0 0 0 / .5); }
+.entrada p { margin-top: 22px; text-shadow: 0 2px 8px rgb(0 0 0 / .7); font: 700 18px/1.3 var(--texto); }

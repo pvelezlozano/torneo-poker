@@ -1,5 +1,5 @@
 // Fuegos artificiales en un lienzo sobre la mesa. Los cohetes salen del lugar del ganador.
-import { suena } from './sonido.js';
+import { suena } from './sonido.js?v=3';
 
 let parar = null;
 export function apagar() { parar?.(); parar = null; }
