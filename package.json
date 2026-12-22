@@ -1,0 +1,1 @@
+{ "name": "torneo-poker", "private": true, "type": "module", "scripts": { "test": "node test/motor.test.js" } }
